@@ -1,0 +1,17 @@
+# Google authentication
+.credentials.json
+.token.json
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
