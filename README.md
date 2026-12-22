@@ -1,6 +1,6 @@
-# hemera-cli - Terminal Google Calendar
+# hemera-cli - Google Calendar Simple CLI Application
 
-A simple Python terminal application that connects to Google Calendar, displays your events in a colored calendar, and helps reduce distractions while you work.
+A simple Python terminal application that connects to Google Calendar, displays your events in a colored calendar, allow event editing addition and removal between different calendars, and helps reduce distractions while you work.
 
 ## Features
 
@@ -155,12 +155,11 @@ ln -s "$(pwd)/app.py" ~/.local/bin/hemera
 
 ## Personalization
 
-You can customize a few things by editing `app.py`:
+You can customize a few things by editing `app.py`. Between others:
 
 - The title with your name, in the `main()` function
 - `DEFAULT_MAX`: default number of listed events
 - `HOLIDAY_CALENDARS`: which holiday calendars to load
-- `HOLIDAY_COLOR`: color used for holidays
 - `MAX_MARKERS` and `CELL_WIDTH`: dots per day and column width (if you raise the first, raise the second too)
 
 I'd also suggest taking a look at the source code, especially the commented-out lines. You might find features you'd like to enable by removing the `#`. Their purpose is usually explained in a comment just above them.
