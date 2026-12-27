@@ -12,10 +12,21 @@ CREDENTIALS_FILE = BASE_DIR / ".credentials.json"
 #This user token is created and uthorized 
 TOKEN_FILE = BASE_DIR / ".token.json"
 
-# Read-only access to Google Calendar
+# Read calendars, and read/write events
 SCOPES = [
-    "https://www.googleapis.com/auth/calendar.readonly"
+    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/calendar.events"
 ]
+
+# Name shown in the title
+USER_NAME = "Riccardo"
+
+CACHE_FILE = BASE_DIR / ".cache.json"
+CACHE_MAX_ENTRIES = 12
+COLORS_CACHE_DAYS = 7
+HOLIDAYS_CACHE_DAYS = 30
+
+LOG_FILE = BASE_DIR / "hemera.log"
 
 DEFAULT_MAX = 10
 TRUE_MAX = 100
@@ -28,10 +39,21 @@ HOLIDAY_CALENDARS = [
 #    "es.spain#holiday@group.v.calendar.google.com",
 ]
 
+# Calendar used when --calendar is not passed
+DEFAULT_CALENDAR = "primary"
+
+# Here you could make some aliases for --calendar, so you don't have to type the IDs.
+# The ID is in Google Calendar: Settings > your calendar > Integrate calendar.
+# Here are a couple of examples, uncomment and change them:
+CALENDAR_ALIASES = {
+#    "work": "name.surname@company.com",
+#    "family": "abc123@group.calendar.google.com",
+}
+
 HOLIDAY_COLOR = "#F4B400"
 
 # Width of a day in the month view
-CELL_WIDTH = 6
+CELL_WIDTH = 7
 
-# Maximum dots per day: 4 spaced dots take 7 columns of the cell
+# Maximum dots per day: 3 spaced dots take 5 columns of the cell
 MAX_MARKERS = 3

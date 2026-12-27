@@ -1,18 +1,20 @@
 # hemera-cli - Google Calendar Simple CLI Application
 
-A simple Python terminal application that connects to Google Calendar, displays your events in a colored calendar, allow event editing addition and removal between different calendars, and helps reduce distractions while you work.
+A simple Python terminal application that connects to Google Calendar, displays your events in a colored calendar, lets you add, edit and remove events, and helps reduce distractions while you work.
+
+Hemera is the ancient greek work for "day" and in Teogony was represented as the son of Erebus (darkness) and Nyx (night). This is just because "gcal-cli" sounded boring.
 
 ## Features
 
 - Monthly (default) and weekly calendar views
 - Single day and whole year views, shown as event lists
-- One colored dot per event, using Google Calendar colors (up to 4 per day in the monthly view, then `+`)
+- Up to 3 colored dots per day, one per event, using Google Calendar colors (`+` when there are more)
 - Today highlighted in the calendar
 - Public holidays (Italian holidays by default)
 - Upcoming events, sorted from nearest to furthest
 - Past events, sorted from newest to oldest
 - Configurable maximum number of listed events
-- Read-only access to Google Calendar
+- Add, edit and remove events in your primary calendar, or another one with `--calendar`
 
 ## Requirements
 
@@ -43,14 +45,14 @@ The application uses Google OAuth 2.0 to access your calendar.
 1. Open [Google Cloud Console](https://console.cloud.google.com/).
 2. Create a project.
 3. Enable the Google Calendar API.
-4. Configure the OAuth consent screen.
+4. Configure the OAuth consent screen, with the scopes `calendar.readonly` and `calendar.events`.
 5. Create an OAuth Client ID (Desktop application).
 6. Download the JSON credentials file.
 7. Rename it to `.credentials.json` and place it in the project directory.
 
-The first time you run the application, your browser will open so you can authorize access to your Google Calendar.
+The first time you run the application, your browser will open so you can authorize access to your Google Calendar. A `.token.json` file is then generated and reused on subsequent launches.
 
-After authorization, a `.token.json` file is generated automatically and reused on subsequent launches.
+**Upgrading from the read-only version?** Delete `.token.json` and log in again.
 
 **Note:** If your OAuth application is in Testing mode, your Google account must be added as a test user. The authorization expires every seven days; when it does, the browser opens again so you can log in.
 
@@ -68,7 +70,7 @@ Use at most one. Without a value, each option refers to the current period.
 
 | Option | Description |
 |---|---|
-| `--day [YYYYMMDD]` | A single day |
+| `--day [YYYYMMDD]` | A single day, with all its events |
 | `--week [YYYYWW]` | An ISO week |
 | `--month [YYYYMM]` | A month (default) |
 | `--year [YYYY]` | A whole year |
@@ -80,35 +82,39 @@ Use at most one. Without a value, each option refers to the current period.
 | `--past` | Only past events of the selected period, newest first |
 | `--all` | All events of the selected period, in chronological order |
 | `--max NUMBER` | Maximum number of listed events, 1-100 (default: 10) |
+| `--calendar NAME_OR_ID` | Use another calendar (alias or ID), also with `add`, `edit` and `rm` |
 | `--nocal` | Hide the calendar and show only the event list |
+| `--noeve` | Hide the event list and show only the calendar (week and month) |
 
-`--past` and `--all` cannot be combined. Without them, a current period lists upcoming events, while any other period lists all its events.
+`--past` cannot be combined with `--all`, nor `--nocal` with `--noeve`. Without `--past` or `--all`, the current week, month or year lists upcoming events, while a day or any other period lists all its events.
 
 `--max` limits only the list: the calendar always shows the whole period.
+
+### Add, edit and remove
+
+| Command | Description |
+|---|---|
+| `add NAME [--date YYYYMMDD]` | Add an event (default date: today) |
+| `edit [YYYYMMDD]` | Edit an event of that day (default: today) |
+| `rm [YYYYMMDD]` | Remove an event of that day (default: today) |
+
+`add` and `edit` accept `--start HH:MM`, `--end HH:MM`, `--allday`, `--notes TEXT` and `--place TEXT`; `edit` also accepts `--name` and `--date`.
+
+- Without `--start`, a new event lasts all day. Without `--end`, a new timed event lasts one hour.
+- `edit` and `rm` show a numbered list and ask for confirmation.
+- Recurring events: only the selected occurrence is changed.
+- Holidays cannot be changed, and `add` does not support events that cross midnight.
 
 ### Examples
 
 ```bash
-# Upcoming events this month
-python3 app.py
-
-# Upcoming events this week
 python3 app.py --week
-
-# Past events this month
-python3 app.py --past
-
-# Last 20 past events this year
 python3 app.py --year --past --max 20
-
-# A specific day
 python3 app.py --day 20261023
-
-# ISO week 1 of 2027
-python3 app.py --week 202701
-
-# All events of October 2026, list only
 python3 app.py --month 202610 --nocal
+python3 app.py add "Dentist" --date 20261230 --start 09:30
+python3 app.py edit 20261230 --start 11:00
+python3 app.py rm 20261230
 ```
 
 ## Running it from anywhere
@@ -132,7 +138,7 @@ You can now launch Hemera from any directory:
 ```bash
 hemera
 hemera --week
-hemera --past --max 20
+hemera add "Lunch" --start 13:00
 ```
 
 ### Executing the file directly
@@ -155,30 +161,46 @@ ln -s "$(pwd)/app.py" ~/.local/bin/hemera
 
 ## Personalization
 
-You can customize a few things by editing `app.py`. Between others:
+Settings (including `USER_NAME`, the name in the title) are in `configParams.py`, among others:
 
-- The title with your name, in the `main()` function
 - `DEFAULT_MAX`: default number of listed events
+- `DEFAULT_CALENDAR` and `CALENDAR_ALIASES`: calendar used by default, and short names for `--calendar`
 - `HOLIDAY_CALENDARS`: which holiday calendars to load
 - `MAX_MARKERS` and `CELL_WIDTH`: dots per day and column width (if you raise the first, raise the second too)
 
 I'd also suggest taking a look at the source code, especially the commented-out lines. You might find features you'd like to enable by removing the `#`. Their purpose is usually explained in a comment just above them.
 
+## Cache and Logs
+
+Colors are cached for 7 days and holidays for 30 in `.cache.json`: delete it to refresh them. Errors and main actions are written to `hemera.log`, without event titles. Both stay small: the cache keeps at most 12 entries (`CACHE_MAX_ENTRIES`), and the log rotates at about 100 KB, keeping one old copy (`hemera.log.1`). Add `.cache.json` and `hemera.log*` to `.gitignore`.
+
 ## Project Structure
 
 ```text
 hemera-cli/
-├── app.py
+├── app.py              # entry point
+├── argsParser.py       # command line arguments
+├── authenticate.py     # Google login
+├── cache.py            # colors and holidays cache
+├── calendarApi.py      # reading and selecting events
+├── configParams.py     # settings
+├── dateHelpers.py      # dates and periods
+├── display.py          # calendar and event list
+├── eventActions.py     # add, edit, remove
+├── logger.py           # log file
 ├── requirements.txt
-├── README.md
+├── README.md           # YOU ARE HERE
 ├── .gitignore
 ├── .credentials.json   # you add this
-└── .token.json         # generated on first run
+├── .token.json         # generated on first run
+├── .cache.json         # generated
+└── hemera.log          # generated
+└── LICENSE
 ```
 
 ## Privacy & Security
 
-This application uses the read-only Google Calendar API scope.
+The application can read your calendars and create, change and delete events (`calendar.readonly` and `calendar.events` scopes).
 
 Your credentials and authorization tokens are stored on your local machine.
 

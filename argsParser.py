@@ -1,16 +1,87 @@
 import argparse
-from datetime import date, datetime, time, timedelta
+import sys
+from datetime import date, datetime
 import configParams as cp
 from dateHelpers import getPeriod
 
 # ==================================================
-# COMMAND LINE ARGUMENTS
+# COMMAND LINE ARGUMENTS (separated by type)
 # ==================================================
 
-def parseArgs():
+def parseDate(value):
+    return datetime.strptime(value, "%Y%m%d").date()
 
+
+def parseTime(value):
+    return datetime.strptime(value, "%H:%M").time()
+
+
+def resolveCalendar(value):
+    # An alias from configParams, or a calendar ID as it is
+    return cp.CALENDAR_ALIASES.get(value, value)
+
+
+def addCalendarOption(parser):
+    parser.add_argument(
+        "--calendar",
+        type=resolveCalendar,
+        default=cp.DEFAULT_CALENDAR,
+        metavar="NAME_OR_ID",
+        help="Calendar alias or ID (default: your primary calendar)"
+    )
+
+
+def parseCommand():
+    # add / edit / rm have their own parser
+    parser = argparse.ArgumentParser(prog="hemera")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    add = commands.add_parser("add", help="Add an event")
+    add.add_argument("name")
+    add.add_argument("--date", type=parseDate, default=date.today(), metavar="YYYYMMDD")
+
+    edit = commands.add_parser("edit", help="Edit an event of a day")
+    edit.add_argument("--name")
+    edit.add_argument("--date", type=parseDate, metavar="YYYYMMDD", help="New date")
+
+    rm = commands.add_parser("rm", help="Remove an event of a day")
+
+    for sub in (edit, rm):
+        sub.add_argument("day", nargs="?", type=parseDate, default=date.today(),
+                         metavar="YYYYMMDD", help="Day of the event (default: today)")
+
+    for sub in (add, edit):
+        sub.add_argument("--start", type=parseTime, metavar="HH:MM")
+        sub.add_argument("--end", type=parseTime, metavar="HH:MM")
+        sub.add_argument("--allday", action="store_true")
+        sub.add_argument("--notes")
+        sub.add_argument("--place")
+
+    for sub in (add, edit, rm):
+        addCalendarOption(sub)
+
+    args = parser.parse_args()
+
+    if args.command != "rm":
+        if args.allday and (args.start or args.end):
+            parser.error("--allday cannot be used with --start or --end")
+
+    if args.command == "add" and args.end and not args.start:
+        parser.error("--end needs --start")
+
+    if args.command == "edit":
+        changes = (args.name, args.date, args.start, args.end, args.notes, args.place)
+        if not args.allday and all(value is None for value in changes):
+            parser.error("nothing to change")
+
+    return args
+
+
+def parseView():
+    # Parsing --options for view
     parser = argparse.ArgumentParser(
-        description="Personal Google Calendar terminal app"
+        description="Personal Google Calendar terminal app",
+        epilog="Commands: add, edit, rm (e.g. hemera add --help)"
     )
 
     # Options regarding the time period in exam
@@ -87,11 +158,14 @@ def parseArgs():
         help="Hide events list and only show the calendar for the selected period"
     )
 
+    addCalendarOption(parser)
+
     # Arguments parsing and checks
     args = parser.parse_args()
+    args.command = None
 
     if args.noeve and (args.day or args.year is not None):
-        parser.error("--onlycal works only with the week and month views")
+        parser.error("--noeve works only with the week and month views")
 
     if not 1 <= args.max_events <= cp.TRUE_MAX:
         parser.error(f"--max must be between 1 and {cp.TRUE_MAX}")
@@ -109,3 +183,11 @@ def parseArgs():
         parser.error("Invalid date format or value")
 
     return args
+
+
+def parseArgs():
+    # A leading add / edit / rm selects the command parser
+    if len(sys.argv) > 1 and sys.argv[1] in ("add", "edit", "rm"):
+        return parseCommand()
+
+    return parseView()

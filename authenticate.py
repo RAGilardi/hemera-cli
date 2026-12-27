@@ -1,9 +1,10 @@
+from colorama import Fore
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from google.auth.exceptions import RefreshError
-from google.auth.transport.requests import Request
 
 import configParams as cp
+from logger import log
 
 # ==================================================
 # AUTHENTICATION
@@ -34,15 +35,19 @@ def authenticate():
         # Refresh expired access token
         if creds.expired and creds.refresh_token:
             try:
+                # Imported here: slow to load, rarely needed
+                from google.auth.transport.requests import Request
                 creds.refresh(Request())
                 cp.TOKEN_FILE.write_text(creds.to_json())
                 return creds
 
             except RefreshError:
+                log.warning("Token refresh failed, new login needed")
                 print(Fore.YELLOW +
                     "Token no longer valid, please log in again.")
 
     # Start a new OAuth authentication flow
+    from google_auth_oauthlib.flow import InstalledAppFlow
     flow = InstalledAppFlow.from_client_secrets_file(
         str(cp.CREDENTIALS_FILE),
         cp.SCOPES
@@ -50,8 +55,10 @@ def authenticate():
 
     creds = flow.run_local_server(port=0)
 
-    # Save newly generated token
+    # Save newly generated token, readable only by you
+    cp.TOKEN_FILE.touch(mode=0o600)
     cp.TOKEN_FILE.write_text(creds.to_json())
+    log.info("New login completed")
 
     return creds
 

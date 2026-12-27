@@ -15,3 +15,7 @@ venv/
 # OS
 .DS_Store
 Thumbs.db
+
+# Cache and logs 
+.cache.json
+hemera.log*
