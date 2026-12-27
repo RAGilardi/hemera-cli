@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 import colorama
 
@@ -25,20 +25,21 @@ def getCalendarColors(service, calendarId):
         return {}, cp.DEFAULT_COLOR
 
 
-def fetchEvents(service, start, end, calendar_id):
+def fetchEvents(service, start, end, calendarId):
 
     events = []
-    page_token = None
+    pageToken = None
 
     while True:
         result = service.events().list(
-            calendarId=calendar_id,
+            calendarId=calendarId,
             timeMin=dh.localDatetime(start).isoformat(),
             timeMax=dh.localDatetime(end).isoformat(),
             singleEvents=True,
             orderBy="startTime",
             maxResults=2500,
-            pageToken=page_token
+            pageToken=pageToken,
+            fields="nextPageToken,items(id,summary,start,end,colorId,status,recurringEventId)"
         ).execute()
 
         events.extend(
@@ -47,9 +48,9 @@ def fetchEvents(service, start, end, calendar_id):
             if event.get("status") != "cancelled"
         )
 
-        page_token = result.get("nextPageToken")
+        pageToken = result.get("nextPageToken")
 
-        if not page_token:
+        if not pageToken:
             return events
 
 
@@ -93,26 +94,3 @@ def fetchAllCalendars(service, start, end, calendarId):
         events.extend(holidays)
 
     return sorted(events, key=dh.eventStartDatetime)
-
-
-def selectEvents(events, args, start, end):
-
-    now = datetime.now().astimezone()
-
-    if args.past:
-        selected = [e for e in events if dh.eventEndDatetime(e) <= now][::-1]
-        section = "PAST EVENTS"
-
-    elif args.all or args.day:
-        selected = events
-        section = "ALL EVENTS"
-
-    elif start <= date.today() < end:
-        selected = [e for e in events if dh.eventEndDatetime(e) > now]
-        section = "COMING EVENTS"
-
-    else:
-        selected = events
-        section = "EVENTS"
-
-    return selected[:args.max_events], section

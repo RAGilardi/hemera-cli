@@ -66,7 +66,7 @@ python3 app.py
 
 ### Period options
 
-Use at most one. Without a value, each option refers to the current period.
+Use at most one. Without a value, each option refers to the current period. `+N` and `-N` move N days, weeks, months or years from the current one.
 
 | Option | Description |
 |---|---|
@@ -100,6 +100,7 @@ Use at most one. Without a value, each option refers to the current period.
 
 `add` and `edit` accept `--start HH:MM`, `--end HH:MM`, `--allday`, `--notes TEXT` and `--place TEXT`; `edit` also accepts `--name` and `--date`.
 
+- Every date in these commands also accepts `+N` / `-N` days from today, for example `add "Lunch" --date +1` or `rm -1`.
 - Without `--start`, a new event lasts all day. Without `--end`, a new timed event lasts one hour.
 - `edit` and `rm` show a numbered list and ask for confirmation.
 - Recurring events: only the selected occurrence is changed.
@@ -111,6 +112,8 @@ Use at most one. Without a value, each option refers to the current period.
 python3 app.py --week
 python3 app.py --year --past --max 20
 python3 app.py --day 20261023
+python3 app.py --day -2        # the day before yesterday
+python3 app.py --week +1       # next week
 python3 app.py --month 202610 --nocal
 python3 app.py add "Dentist" --date 20261230 --start 09:30
 python3 app.py edit 20261230 --start 11:00
@@ -182,7 +185,7 @@ hemera-cli/
 ├── argsParser.py       # command line arguments
 ├── authenticate.py     # Google login
 ├── cache.py            # colors and holidays cache
-├── calendarApi.py      # reading and selecting events
+├── calendarApi.py      # reading events
 ├── configParams.py     # settings
 ├── dateHelpers.py      # dates and periods
 ├── display.py          # calendar and event list

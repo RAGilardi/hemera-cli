@@ -1,6 +1,6 @@
 import calendar
 import unicodedata
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import colorama
 
@@ -25,10 +25,10 @@ def getEventColor(event, colors, defaultColor):
     return defaultColor
 
 
-def rgbColor(hex_color):
+def rgbColor(hexColor):
 
     try:
-        value = hex_color.lstrip("#")
+        value = hexColor.lstrip("#")
 
         if len(value) != 6:
             return colorama.Fore.CYAN
@@ -42,6 +42,29 @@ def rgbColor(hex_color):
     except (ValueError, AttributeError):
 
         return colorama.Fore.CYAN
+
+
+def selectEvents(events, args, start, end):
+
+    now = datetime.now().astimezone()
+
+    if args.past:
+        selected = [e for e in events if dh.eventEndDatetime(e) <= now][::-1]
+        section = "PAST EVENTS"
+
+    elif args.all or args.day:
+        selected = events
+        section = "ALL EVENTS"
+
+    elif start <= date.today() < end:
+        selected = [e for e in events if dh.eventEndDatetime(e) > now]
+        section = "COMING EVENTS"
+
+    else:
+        selected = events
+        section = "EVENTS"
+
+    return selected[:args.max_events], section
 
 
 def getEventDays(events, colors, defaultColor):
@@ -69,9 +92,9 @@ def getEventDays(events, colors, defaultColor):
     return eventDays
 
 
-def displayMarkers(event_day, eventDays, width=0):
+def displayMarkers(eventDay, eventDays, width=0):
     #Return one dot per event, left aligned in width (color codes ignored)
-    dayColors = eventDays.get(event_day, [])
+    dayColors = eventDays.get(eventDay, [])
 
     dots = [
         rgbColor(color) +
@@ -139,7 +162,7 @@ def displayMonthCalendar(eventDays, year, month):
         print(markerLine)
 
 
-def displayWeekcalendar(eventDays, monday):
+def displayWeekCalendar(eventDays, monday):
 
     print()
 
@@ -177,7 +200,7 @@ def displayCalendar(args, kind, start, eventDays):
         return
 
     if kind == "week":
-        displayWeekcalendar(eventDays, start)
+        displayWeekCalendar(eventDays, start)
 
     elif kind == "month":
         displayMonthCalendar(eventDays, start.year, start.month)

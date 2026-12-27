@@ -1,4 +1,3 @@
-
 from datetime import date, datetime, time, timedelta
 
 # ==================================================
@@ -12,33 +11,57 @@ def localDatetime(day):
         time.min
     ).astimezone()
 
+def getOffset(value):
+    # "current" is 0, "+N" / "-N" are relative to today, None is an absolute date
+    if value == "current":
+        return 0
+
+    if value[:1] in ("+", "-") and value[1:].isdecimal():
+        return int(value)
+
+    return None
+
+
 def getPeriod(args):
     # Return (kind, start, end); end is exclusive
     today = date.today()
 
     if args.day:
-        start = (
-            today if args.day == "current"
-            else datetime.strptime(args.day, "%Y%m%d").date()
-        )
+        offset = getOffset(args.day)
+
+        if offset is None:
+            start = datetime.strptime(args.day, "%Y%m%d").date()
+        else:
+            start = today + timedelta(days=offset)
+
         return "day", start, start + timedelta(days=1)
 
     if args.week:
-        if args.week == "current":
-            start = today - timedelta(days=today.weekday())
-        else:
+        offset = getOffset(args.week)
+
+        if offset is None:
             start = date.fromisocalendar(
                 int(args.week[:4]), int(args.week[4:]), 1
             )
+        else:
+            monday = today - timedelta(days=today.weekday())
+            start = monday + timedelta(weeks=offset)
+
         return "week", start, start + timedelta(days=7)
 
     if args.year is not None:
-        return "year", date(args.year, 1, 1), date(args.year + 1, 1, 1)
+        offset = getOffset(args.year)
+        year = int(args.year) if offset is None else today.year + offset
+        return "year", date(year, 1, 1), date(year + 1, 1, 1)
 
-    if args.month and args.month != "current":
+    offset = getOffset(args.month or "current")
+
+    if offset is None:
         start = datetime.strptime(args.month, "%Y%m").date()
     else:
-        start = today.replace(day=1)
+        # Count in months, so that the year rolls over by itself
+        months = today.year * 12 + today.month - 1 + offset
+        start = date(months // 12, months % 12 + 1, 1)
 
     return "month", start, (start + timedelta(days=32)).replace(day=1)
 

@@ -9,8 +9,8 @@ import configParams as cp
 import dateHelpers as dh
 from argsParser import parseArgs
 from authenticate import getCalendarService
-from calendarApi import getCalendarColors, fetchAllCalendars, selectEvents
-from display import getEventDays, displayCalendar, displayEvents
+from calendarApi import getCalendarColors, fetchAllCalendars
+from display import selectEvents, getEventDays, displayCalendar, displayEvents
 from eventActions import runCommand
 from logger import log
 
@@ -91,4 +91,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-    

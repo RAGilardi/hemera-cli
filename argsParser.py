@@ -1,15 +1,21 @@
 import argparse
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import configParams as cp
-from dateHelpers import getPeriod
+from dateHelpers import getOffset, getPeriod
 
 # ==================================================
 # COMMAND LINE ARGUMENTS (separated by type)
 # ==================================================
 
 def parseDate(value):
-    return datetime.strptime(value, "%Y%m%d").date()
+    # YYYYMMDD, or +N / -N days from today
+    offset = getOffset(value)
+
+    if offset is None:
+        return datetime.strptime(value, "%Y%m%d").date()
+
+    return date.today() + timedelta(days=offset)
 
 
 def parseTime(value):
@@ -38,17 +44,18 @@ def parseCommand():
 
     add = commands.add_parser("add", help="Add an event")
     add.add_argument("name")
-    add.add_argument("--date", type=parseDate, default=date.today(), metavar="YYYYMMDD")
+    add.add_argument("--date", type=parseDate, default=date.today(), metavar="YYYYMMDD",
+                     help="Also +N / -N from today (default: today)")
 
     edit = commands.add_parser("edit", help="Edit an event of a day")
     edit.add_argument("--name")
-    edit.add_argument("--date", type=parseDate, metavar="YYYYMMDD", help="New date")
+    edit.add_argument("--date", type=parseDate, metavar="YYYYMMDD", help="New date (YYYYMMDD or +N / -N from today)")
 
     rm = commands.add_parser("rm", help="Remove an event of a day")
 
     for sub in (edit, rm):
         sub.add_argument("day", nargs="?", type=parseDate, default=date.today(),
-                         metavar="YYYYMMDD", help="Day of the event (default: today)")
+                         metavar="YYYYMMDD", help="Day of the event, also +N / -N (default: today)")
 
     for sub in (add, edit):
         sub.add_argument("--start", type=parseTime, metavar="HH:MM")
@@ -92,7 +99,7 @@ def parseView():
         nargs="?",
         const="current",
         metavar="YYYYMMDD",
-        help="Display a specific day (default: today)"
+        help="Display a specific day (default: today), also +N / -N"
     )
 
     period.add_argument(
@@ -100,7 +107,7 @@ def parseView():
         nargs="?",
         const="current",
         metavar="YYYYWW",
-        help="Display a specific ISO week (default: current week)"
+        help="Display a specific ISO week (default: current week), also +N / -N"
     )
 
     period.add_argument(
@@ -108,16 +115,15 @@ def parseView():
         nargs="?",
         const="current",
         metavar="YYYYMM",
-        help="Display a specific month (default: current month)"
+        help="Display a specific month (default: current month), also +N / -N"
     )
 
     period.add_argument(
         "--year",
         nargs="?",
-        const=date.today().year,
-        type=int,
+        const="current",
         metavar="YYYY",
-        help="Display a specific year (default: current year)"
+        help="Display a specific year (default: current year), also +N / -N"
     )
 
     # Options regarding the results selection
@@ -171,10 +177,13 @@ def parseView():
         parser.error(f"--max must be between 1 and {cp.TRUE_MAX}")
 
     try:
-        if args.week and args.week != "current" and len(args.week) != 6:
+        if args.week and getOffset(args.week) is None and len(args.week) != 6:
             raise ValueError
 
-        if args.month and args.month != "current" and len(args.month) != 6:
+        if args.month and getOffset(args.month) is None and len(args.month) != 6:
+            raise ValueError
+
+        if args.year and getOffset(args.year) is None and len(args.year) != 4:
             raise ValueError
 
         getPeriod(args)
